@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phone Status</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f172a;
+      color: #f1f5f9;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2rem;
+      padding: 2rem;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: #94a3b8;
+    }
+
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      width: 100%;
+      max-width: 360px;
+    }
+
+    .card {
+      background: #1e293b;
+      border-radius: 1rem;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+
+    .card-icon {
+      font-size: 2.5rem;
+      line-height: 1;
+    }
+
+    .card-title {
+      font-size: 0.9rem;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .result {
+      font-size: 2rem;
+      font-weight: 700;
+      min-height: 2.5rem;
+      color: #f1f5f9;
+      text-align: center;
+    }
+
+    .result.error {
+      font-size: 0.85rem;
+      color: #f87171;
+      font-weight: 400;
+    }
+
+    button {
+      background: #3b82f6;
+      color: #fff;
+      border: none;
+      border-radius: 0.75rem;
+      padding: 0.75rem 2rem;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      width: 100%;
+    }
+
+    button:hover  { background: #2563eb; }
+    button:active { transform: scale(0.97); }
+
+    #battery-btn  { background: #22c55e; }
+    #battery-btn:hover { background: #16a34a; }
+
+    #temp-btn     { background: #f97316; }
+    #temp-btn:hover { background: #ea580c; }
+  </style>
+</head>
+<body>
+  <h1>Phone Status</h1>
+
+  <div class="cards">
+    <!-- Battery card -->
+    <div class="card">
+      <div class="card-icon">🔋</div>
+      <div class="card-title">Battery Level</div>
+      <div class="result" id="battery-result">—</div>
+      <button id="battery-btn" onclick="checkBattery()">Check Battery</button>
+    </div>
+
+    <!-- Temperature card -->
+    <div class="card">
+      <div class="card-icon">🌡️</div>
+      <div class="card-title">Phone Temperature</div>
+      <div class="result" id="temp-result">—</div>
+      <button id="temp-btn" onclick="checkTemperature()">Check Temperature</button>
+    </div>
+  </div>
+
+  <script>
+    async function checkBattery() {
+      const el = document.getElementById('battery-result');
+      el.className = 'result';
+      el.textContent = '…';
+
+      if (!('getBattery' in navigator)) {
+        el.className = 'result error';
+        el.textContent = 'Battery API not supported on this browser.';
+        return;
+      }
+
+      try {
+        const battery = await navigator.getBattery();
+        const pct = Math.round(battery.level * 100);
+        const charging = battery.charging ? ' ⚡' : '';
+        el.textContent = pct + '%' + charging;
+      } catch (err) {
+        el.className = 'result error';
+        el.textContent = 'Unable to read battery: ' + err.message;
+      }
+    }
+
+    async function checkTemperature() {
+      const el = document.getElementById('temp-result');
+      el.className = 'result';
+      el.textContent = '…';
+
+      // Thermal API (experimental, Chrome 125+ on Android)
+      if ('temperature' in navigator) {
+        try {
+          const temp = await navigator.temperature.read();
+          el.textContent = temp.celsius.toFixed(1) + ' °C';
+          return;
+        } catch (_) {}
+      }
+
+      // Device Memory / Sensors API fallback hint
+      el.className = 'result error';
+      el.textContent =
+        'Temperature access is not available in this browser. ' +
+        'Native apps (Android/iOS) can read device thermal sensors.';
+    }
+  </script>
+</body>
+</html>
